@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Timeline | Les Misérables</title>
+  <meta name="description" content="Every major event in Les Misérables in order, from 1769 to 1833, filterable by character.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="index.html">Les Misérables</a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="timeline.html" aria-current="page">Timeline</a></li>
+          <li><a href="people.html">People</a></li>
+          <li><a href="themes.html">Themes</a></li>
+          <li><a href="adaptations.html">Adaptations</a></li>
+          <li><a href="sources.html">Sources</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <h1>Timeline</h1>
+      <p>The story in the order it happened. Pick a character to follow only their thread, or hide the real historical events to see the plot alone.</p>
+    </div>
+
+    <nav class="volume-jump" id="jump" aria-label="Jump to a part of the story"></nav>
+    <div class="controls">
+      <div class="filter-row">
+        <span class="label" id="follow-label">Follow</span>
+        <div id="chips" role="group" aria-labelledby="follow-label" style="display:contents"></div>
+        <label class="toggle"><input type="checkbox" id="history" checked> Show historical events</label>
+      </div>
+    </div>
+
+    <p class="result-count" id="count" aria-live="polite"></p>
+    <div id="timeline"></div>
+    <noscript><p class="empty">The timeline needs JavaScript turned on.</p></noscript>
+  </main>
+
+  <footer class="site-footer">
+    <div class="inner">
+      <p>Based on Victor Hugo's novel Les Misérables (1862).</p>
+      <p><a href="sources.html">Add these events to the TimelineJS version</a></p>
+    </div>
+  </footer>
+
+  <script src="data.js"></script>
+  <script>
+    (function () {
+      const params = new URLSearchParams(location.search);
+      const state = {
+        who: PEOPLE.some(p => p.id === params.get("who")) ? params.get("who") : "all",
+        history: params.get("history") !== "off"
+      };
+      const byId = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
+      const chips = document.getElementById("chips");
+      const timeline = document.getElementById("timeline");
+      const jump = document.getElementById("jump");
+      const count = document.getElementById("count");
+      const historyBox = document.getElementById("history");
+      const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+      // Character chips (main characters only, to keep the row short)
+      const featured = ["valjean", "javert", "fantine", "cosette", "marius", "eponine", "thenardiers"];
+      [["all", "Everyone"]].concat(featured.map(id => [id, byId[id].name.replace("Jean ", "").replace("Marius Pontmercy", "Marius")]))
+        .forEach(([id, label]) => {
+          const b = el("button", "chip", label);
+          b.type = "button";
+          b.dataset.who = id;
+          b.addEventListener("click", () => { state.who = id; render(); });
+          chips.appendChild(b);
+        });
+      historyBox.checked = state.history;
+      historyBox.addEventListener("change", () => { state.history = historyBox.checked; render(); });
+
+      // Build every era and event once; filtering just hides them.
+      ERAS.forEach(era => {
+        const section = el("section", "volume");
+        section.id = era.id;
+        section.dataset.era = era.id;
+        const head = el("header");
+        const h2 = el("h2", null, era.name);
+        head.append(h2, el("p", null, era.years));
+        section.appendChild(head);
+
+        EVENTS.filter(e => e.era === era.id).forEach(e => {
+          const art = el("article", "event" + (e.history ? " history" : "") + (e.year === 1832 ? " y1832" : ""));
+          art.id = e.id;
+          art.dataset.who = e.who.join(" ");
+          const when = el("div", "when");
+          when.append(el("span", "year", String(e.year)));
+          if (e.date) when.append(el("span", "date", e.date));
+          const body = el("div");
+          body.append(el("h3", null, e.headline), el("p", null, e.text));
+          if (e.who.length) {
+            const tags = el("div", "tags");
+            e.who.forEach(id => {
+              const a = el("a", null, byId[id].name);
+              a.href = "people.html#" + id;
+              tags.appendChild(a);
+            });
+            body.appendChild(tags);
+          }
+          art.append(when, body);
+          section.appendChild(art);
+        });
+        timeline.appendChild(section);
+
+        const j = el("a");
+        j.href = "#" + era.id;
+        j.append(el("b", null, era.name), el("span", "yrs", era.years));
+        jump.appendChild(j);
+      });
+
+      function render() {
+        let shown = 0;
+        timeline.querySelectorAll(".event").forEach(art => {
+          const e = EVENTS.find(x => x.id === art.id);
+          const ok = (state.who === "all" || e.who.includes(state.who)) && (state.history || !e.history);
+          art.hidden = !ok;
+          if (ok) shown++;
+        });
+        timeline.querySelectorAll(".volume").forEach(sec => {
+          sec.hidden = !sec.querySelector(".event:not([hidden])");
+        });
+        chips.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.who === state.who)));
+        const name = state.who === "all" ? null : byId[state.who].name;
+        count.textContent = name
+          ? `${shown} moments in the life of ${name}.`
+          : `${shown} moments${state.history ? ", including real historical events" : ""}.`;
+
+        const q = new URLSearchParams();
+        if (state.who !== "all") q.set("who", state.who);
+        if (!state.history) q.set("history", "off");
+        const url = location.pathname + (q.toString() ? "?" + q : "") + location.hash;
+        history.replaceState(null, "", url);
+      }
+      render();
+
+      if (location.hash) {
+        const target = document.getElementById(location.hash.slice(1));
+        if (target) target.scrollIntoView();
+      }
+    })();
+  </script>
+</body>
+</html>

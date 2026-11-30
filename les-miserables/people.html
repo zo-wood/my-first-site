@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The people | Les Misérables</title>
+  <meta name="description" content="The main characters of Les Misérables: who they are, what they want, and how their stories end.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="index.html">Les Misérables</a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="timeline.html">Timeline</a></li>
+          <li><a href="people.html" aria-current="page">People</a></li>
+          <li><a href="themes.html">Themes</a></li>
+          <li><a href="adaptations.html">Adaptations</a></li>
+          <li><a href="sources.html">Sources</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <h1>The people</h1>
+      <p>Hugo's characters keep running into each other across forty years. This page gives away how each story ends.</p>
+    </div>
+    <ul class="people" id="people"></ul>
+    <noscript><p class="empty">This page needs JavaScript turned on.</p></noscript>
+  </main>
+
+  <footer class="site-footer">
+    <div class="inner">
+      <p>Based on Victor Hugo's novel Les Misérables (1862).</p>
+      <p><a href="timeline.html">See everyone on the timeline</a></p>
+    </div>
+  </footer>
+
+  <script src="data.js"></script>
+  <script>
+    (function () {
+      const list = document.getElementById("people");
+      const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+      PEOPLE.forEach(p => {
+        const n = EVENTS.filter(e => e.who.includes(p.id)).length;
+        const li = el("li", "person");
+        li.id = p.id;
+        const left = el("div");
+        left.append(el("h2", null, p.name), el("p", "role", p.role));
+        const right = el("div");
+        const fate = el("p", "fate");
+        fate.append(el("strong", null, "How it ends: "), document.createTextNode(p.fate));
+        const follow = el("a", "follow", `Follow ${p.name} through ${n} moments on the timeline`);
+        follow.href = "timeline.html?who=" + p.id;
+        right.append(el("p", null, p.bio), fate, follow);
+        li.append(left, right);
+        list.appendChild(li);
+      });
+      if (location.hash) {
+        const t = document.getElementById(location.hash.slice(1));
+        if (t) t.scrollIntoView();
+      }
+    })();
+  </script>
+</body>
+</html>
