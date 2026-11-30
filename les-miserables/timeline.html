@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Timeline | Les Misérables</title>
-  <meta name="description" content="Every major event in Les Misérables in order, from 1769 to 1833, filterable by character.">
+  <title>Timeline map | Les Misérables</title>
+  <meta name="description" content="Every event in Les Misérables placed on a map of France and Paris, with a time slider from 1769 to 1862.">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="atlas-page">
   <header class="site-header">
     <div class="inner">
       <a class="brand" href="index.html">Les Misérables</a>
@@ -23,130 +24,229 @@
     </div>
   </header>
 
-  <main>
-    <div class="page-head">
-      <h1>Timeline</h1>
-      <p>The story in the order it happened. Pick a character to follow only their thread, or hide the real historical events to see the plot alone.</p>
-    </div>
-
-    <nav class="volume-jump" id="jump" aria-label="Jump to a part of the story"></nav>
-    <div class="controls">
-      <div class="filter-row">
-        <span class="label" id="follow-label">Follow</span>
-        <div id="chips" role="group" aria-labelledby="follow-label" style="display:contents"></div>
-        <label class="toggle"><input type="checkbox" id="history" checked> Show historical events</label>
+  <div class="atlas">
+    <div class="map-wrap">
+      <div id="map" role="application" aria-label="Map of the places in Les Misérables"></div>
+      <div class="map-views" role="group" aria-label="Map view">
+        <button type="button" class="chip" data-view="france">France</button>
+        <button type="button" class="chip" data-view="paris">Paris</button>
+        <button type="button" class="chip" data-view="all">All places</button>
       </div>
     </div>
 
-    <p class="result-count" id="count" aria-live="polite"></p>
-    <div id="timeline"></div>
-    <noscript><p class="empty">The timeline needs JavaScript turned on.</p></noscript>
-  </main>
+    <aside class="panel" aria-label="Timeline">
+      <div class="panel-top">
+        <div class="filter-row">
+          <label class="select-label" for="who">Follow</label>
+          <select id="who"></select>
+          <label class="toggle"><input type="checkbox" id="history" checked> Historical events</label>
+        </div>
 
-  <footer class="site-footer">
-    <div class="inner">
-      <p>Based on Victor Hugo's novel Les Misérables (1862).</p>
-      <p><a href="sources.html">Add these events to the TimelineJS version</a></p>
-    </div>
-  </footer>
+        <article class="now" id="now" aria-live="polite">
+          <p class="now-era" id="now-era"></p>
+          <div class="now-when"><span class="year" id="now-year"></span><span class="date" id="now-date"></span></div>
+          <h1 id="now-headline"></h1>
+          <p class="now-place" id="now-place"></p>
+          <p id="now-text"></p>
+          <div class="tags" id="now-who"></div>
+        </article>
 
+        <div class="scrubber">
+          <button type="button" class="step" id="prev" aria-label="Previous event">Previous</button>
+          <button type="button" class="step play" id="play">Play</button>
+          <button type="button" class="step" id="next" aria-label="Next event">Next</button>
+          <input type="range" id="slider" min="0" max="0" value="0" aria-label="Move through the story">
+          <p class="scrub-label"><span id="pos"></span> <a href="list.html">Read as a list</a></p>
+        </div>
+      </div>
+
+      <ol class="event-list" id="list"></ol>
+    </aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="data.js"></script>
   <script>
     (function () {
-      const params = new URLSearchParams(location.search);
-      const state = {
-        who: PEOPLE.some(p => p.id === params.get("who")) ? params.get("who") : "all",
-        history: params.get("history") !== "off"
-      };
-      const byId = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
-      const chips = document.getElementById("chips");
-      const timeline = document.getElementById("timeline");
-      const jump = document.getElementById("jump");
-      const count = document.getElementById("count");
-      const historyBox = document.getElementById("history");
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const byPerson = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
+      const byEra = Object.fromEntries(ERAS.map(e => [e.id, e]));
+      const $ = id => document.getElementById(id);
       const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+      const isParis = p => p.lat > 48.8 && p.lat < 48.92 && p.lng > 2.22 && p.lng < 2.47;
 
-      // Character chips (main characters only, to keep the row short)
-      const featured = ["valjean", "javert", "fantine", "cosette", "marius", "eponine", "thenardiers"];
-      [["all", "Everyone"]].concat(featured.map(id => [id, byId[id].name.replace("Jean ", "").replace("Marius Pontmercy", "Marius")]))
-        .forEach(([id, label]) => {
-          const b = el("button", "chip", label);
-          b.type = "button";
-          b.dataset.who = id;
-          b.addEventListener("click", () => { state.who = id; render(); });
-          chips.appendChild(b);
+      // ---------- Map ----------
+      const map = L.map("map", { scrollWheelZoom: true });
+      // Esri light gray basemap, plus its labels layer on top
+      const esri = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
+      L.tileLayer(esri + "World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+        maxZoom: 16,
+        attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(map);
+      L.tileLayer(esri + "World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16 }).addTo(map);
+
+      const allPts = Object.values(PLACES).map(p => [p.lat, p.lng]);
+      const parisPts = Object.values(PLACES).filter(isParis).map(p => [p.lat, p.lng]);
+      const VIEWS = {
+        france: () => map.fitBounds([[42.8, -2.8], [51.2, 7.2]], { padding: [10, 10] }),
+        paris: () => map.fitBounds(parisPts, { padding: [40, 40] }),
+        all: () => map.fitBounds(allPts, { padding: [30, 30] })
+      };
+      document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => VIEWS[b.dataset.view]()));
+
+      // Valjean's journey, in story order
+      const route = [];
+      EVENTS.filter(e => e.who.includes("valjean")).forEach(e => {
+        const p = PLACES[e.place];
+        const last = route[route.length - 1];
+        if (!last || last.place !== e.place) route.push({ place: e.place, id: e.id, ll: [p.lat, p.lng] });
+      });
+      L.polyline(route.map(r => r.ll), { color: "#34404b", weight: 2, opacity: 0.35, dashArray: "4 6" }).addTo(map);
+      const routeDone = L.polyline([], { color: "#34404b", weight: 3, opacity: 0.85 }).addTo(map);
+
+      // One marker per place
+      const markers = {};
+      Object.entries(PLACES).forEach(([id, p]) => {
+        const m = L.circleMarker([p.lat, p.lng], { radius: 6, color: "#1c242c", weight: 1.5, fillColor: "#f3f4f4", fillOpacity: 1 });
+        m.bindTooltip(p.name, { direction: "top", offset: [0, -6] });
+        m.on("click", () => {
+          const here = filtered.map((e, i) => [e, i]).filter(([e]) => e.place === id);
+          const box = el("div", "popup");
+          box.append(el("strong", null, p.name));
+          if (p.approx) box.append(el("p", "approx", p.note));
+          const ul = el("ul");
+          if (!here.length) ul.append(el("li", null, "No events here with the current filter."));
+          here.forEach(([e, i]) => {
+            const li = el("li");
+            const b = el("button", null, `${e.year}  ${e.headline}`);
+            b.type = "button";
+            b.addEventListener("click", () => { select(i); map.closePopup(); });
+            li.append(b); ul.append(li);
+          });
+          box.append(ul);
+          m.bindPopup(box, { maxWidth: 280 }).openPopup();
         });
-      historyBox.checked = state.history;
-      historyBox.addEventListener("change", () => { state.history = historyBox.checked; render(); });
-
-      // Build every era and event once; filtering just hides them.
-      ERAS.forEach(era => {
-        const section = el("section", "volume");
-        section.id = era.id;
-        section.dataset.era = era.id;
-        const head = el("header");
-        const h2 = el("h2", null, era.name);
-        head.append(h2, el("p", null, era.years));
-        section.appendChild(head);
-
-        EVENTS.filter(e => e.era === era.id).forEach(e => {
-          const art = el("article", "event" + (e.history ? " history" : "") + (e.year === 1832 ? " y1832" : ""));
-          art.id = e.id;
-          art.dataset.who = e.who.join(" ");
-          const when = el("div", "when");
-          when.append(el("span", "year", String(e.year)));
-          if (e.date) when.append(el("span", "date", e.date));
-          const body = el("div");
-          body.append(el("h3", null, e.headline), el("p", null, e.text));
-          if (e.who.length) {
-            const tags = el("div", "tags");
-            e.who.forEach(id => {
-              const a = el("a", null, byId[id].name);
-              a.href = "people.html#" + id;
-              tags.appendChild(a);
-            });
-            body.appendChild(tags);
-          }
-          art.append(when, body);
-          section.appendChild(art);
-        });
-        timeline.appendChild(section);
-
-        const j = el("a");
-        j.href = "#" + era.id;
-        j.append(el("b", null, era.name), el("span", "yrs", era.years));
-        jump.appendChild(j);
+        m.addTo(map);
+        markers[id] = m;
       });
 
-      function render() {
-        let shown = 0;
-        timeline.querySelectorAll(".event").forEach(art => {
-          const e = EVENTS.find(x => x.id === art.id);
-          const ok = (state.who === "all" || e.who.includes(state.who)) && (state.history || !e.history);
-          art.hidden = !ok;
-          if (ok) shown++;
+      // ---------- Filters ----------
+      const params = new URLSearchParams(location.search);
+      const whoSel = $("who");
+      whoSel.append(new Option("Everyone", "all"));
+      PEOPLE.forEach(p => whoSel.append(new Option(p.name, p.id)));
+      whoSel.value = byPerson[params.get("who")] ? params.get("who") : "all";
+      $("history").checked = params.get("history") !== "off";
+
+      let filtered = [];
+      let idx = 0;
+
+      function applyFilter(keepId) {
+        const who = whoSel.value, hist = $("history").checked;
+        filtered = EVENTS.filter(e => (who === "all" || e.who.includes(who)) && (hist || !e.history));
+        const list = $("list");
+        list.textContent = "";
+        filtered.forEach((e, i) => {
+          const li = el("li");
+          const b = el("button", "item");
+          b.type = "button";
+          b.dataset.i = i;
+          b.append(el("span", "item-year", String(e.year)), el("span", "item-head", e.headline), el("span", "item-place", PLACES[e.place].name));
+          if (e.history) b.classList.add("history");
+          b.addEventListener("click", () => select(i));
+          li.append(b); list.append(li);
         });
-        timeline.querySelectorAll(".volume").forEach(sec => {
-          sec.hidden = !sec.querySelector(".event:not([hidden])");
-        });
-        chips.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.who === state.who)));
-        const name = state.who === "all" ? null : byId[state.who].name;
-        count.textContent = name
-          ? `${shown} moments in the life of ${name}.`
-          : `${shown} moments${state.history ? ", including real historical events" : ""}.`;
+        $("slider").max = Math.max(0, filtered.length - 1);
+        // dim places with no events under this filter
+        const used = new Set(filtered.map(e => e.place));
+        Object.entries(markers).forEach(([id, m]) => m.setStyle({ opacity: used.has(id) ? 1 : 0.25, fillOpacity: used.has(id) ? 1 : 0.25 }));
 
         const q = new URLSearchParams();
-        if (state.who !== "all") q.set("who", state.who);
-        if (!state.history) q.set("history", "off");
-        const url = location.pathname + (q.toString() ? "?" + q : "") + location.hash;
-        history.replaceState(null, "", url);
-      }
-      render();
+        if (who !== "all") q.set("who", who);
+        if (!hist) q.set("history", "off");
+        history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : ""));
 
-      if (location.hash) {
-        const target = document.getElementById(location.hash.slice(1));
-        if (target) target.scrollIntoView();
+        const keep = filtered.findIndex(e => e.id === keepId);
+        select(keep >= 0 ? keep : 0, { fly: true });
       }
+
+      // ---------- Selecting an event ----------
+      let current = null;
+      function select(i, opts) {
+        opts = opts || {};
+        if (!filtered.length) return;
+        idx = Math.max(0, Math.min(filtered.length - 1, i));
+        const e = filtered[idx], p = PLACES[e.place];
+
+        $("now-era").textContent = byEra[e.era].name + (e.history ? ", in history" : "");
+        $("now-year").textContent = e.year;
+        $("now-date").textContent = e.date;
+        $("now-headline").textContent = e.headline;
+        $("now-place").textContent = p.name + (p.approx ? " (approximate location)" : "");
+        $("now-place").title = p.approx ? p.note : "";
+        $("now-text").textContent = e.text;
+        const who = $("now-who");
+        who.textContent = "";
+        e.who.forEach(id => { const a = el("a", null, byPerson[id].name); a.href = "people.html#" + id; who.append(a); });
+
+        $("slider").value = idx;
+        $("pos").textContent = `${idx + 1} of ${filtered.length}`;
+        $("prev").disabled = idx === 0;
+        $("next").disabled = idx === filtered.length - 1;
+
+        document.querySelectorAll(".event-list .item").forEach(b => b.classList.toggle("active", +b.dataset.i === idx));
+        // Keep the active item visible inside the list (only when the list scrolls on its own, i.e. on wide screens)
+        const active = document.querySelector(".event-list .item.active");
+        const listEl = $("list");
+        if (active && getComputedStyle(listEl).overflowY !== "visible") {
+          const top = active.offsetTop;
+          if (top < listEl.scrollTop || top + active.offsetHeight > listEl.scrollTop + listEl.clientHeight) {
+            listEl.scrollTo({ top: top - listEl.clientHeight / 3, behavior: reduceMotion ? "auto" : "smooth" });
+          }
+        }
+
+        if (current) markers[current].setStyle({ radius: 6, fillColor: "#f3f4f4", color: "#1c242c" });
+        markers[e.place].setStyle({ radius: 11, fillColor: "#a3262a", color: "#fff" }).bringToFront();
+        current = e.place;
+
+        // Valjean's route up to this moment in the story
+        const order = EVENTS.findIndex(x => x.id === e.id);
+        const done = route.filter(r => EVENTS.findIndex(x => x.id === r.id) <= order).map(r => r.ll);
+        routeDone.setLatLngs(done);
+
+        if (opts.fly !== false) {
+          const target = [p.lat, p.lng];
+          const zoom = isParis(p) ? 14 : 7;
+          if (reduceMotion) map.setView(target, zoom);
+          else map.flyTo(target, zoom, { duration: 1.1 });
+        }
+        history.replaceState(null, "", location.pathname + location.search + "#" + e.id);
+      }
+
+      // ---------- Controls ----------
+      $("slider").addEventListener("input", ev => select(+ev.target.value, { scroll: true }));
+      $("prev").addEventListener("click", () => select(idx - 1));
+      $("next").addEventListener("click", () => select(idx + 1));
+      whoSel.addEventListener("change", () => applyFilter(filtered[idx] && filtered[idx].id));
+      $("history").addEventListener("change", () => applyFilter(filtered[idx] && filtered[idx].id));
+
+      let timer = null;
+      function stop() { clearInterval(timer); timer = null; $("play").textContent = "Play"; }
+      $("play").addEventListener("click", () => {
+        if (timer) return stop();
+        if (idx >= filtered.length - 1) select(0);
+        $("play").textContent = "Pause";
+        timer = setInterval(() => { if (idx >= filtered.length - 1) return stop(); select(idx + 1); }, 3200);
+      });
+      document.addEventListener("keydown", ev => {
+        if (ev.target.closest("input, select, textarea")) return;
+        if (ev.key === "ArrowRight") { select(idx + 1); ev.preventDefault(); }
+        if (ev.key === "ArrowLeft") { select(idx - 1); ev.preventDefault(); }
+      });
+
+      const start = location.hash.slice(1);
+      VIEWS.france();
+      applyFilter(start);
     })();
   </script>
 </body>
