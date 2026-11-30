@@ -313,3 +313,74 @@ p { max-width: var(--measure); }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 }
+
+/* ---------- Timeline map (atlas) ---------- */
+.atlas-page { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
+.atlas { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(22rem, 28rem); }
+.map-wrap { position: relative; min-height: 0; }
+#map { position: absolute; inset: 0; background: #dfe3e5; }
+.map-views { position: absolute; top: 12px; right: 12px; z-index: 500; display: flex; gap: 0.35rem; }
+.map-views .chip { box-shadow: 0 1px 3px rgba(28, 36, 44, 0.25); }
+
+.panel { display: flex; flex-direction: column; min-height: 0; background: var(--stone); border-left: 1px solid var(--rule); }
+.panel-top { padding: 1rem 1.25rem 0; border-bottom: 1px solid var(--rule); }
+.panel .filter-row { gap: 0.5rem 0.75rem; }
+.select-label { font-size: 0.875rem; color: var(--muted); }
+.panel select {
+  font: 600 0.9rem/1.2 var(--sans); color: var(--ink);
+  padding: 0.4rem 0.6rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface);
+}
+
+.now { padding: 1rem 0 0.75rem; }
+.now-era { margin: 0 0 0.4rem; font-size: 0.85rem; color: var(--muted); }
+.now-when { display: flex; align-items: baseline; gap: 0.75rem; }
+.now .year { font: 400 3.4rem/0.9 var(--display); letter-spacing: -0.02em; }
+.now .date { font-size: 0.9rem; color: var(--muted); }
+.now h1 { font: 400 1.65rem/1.15 var(--display); margin: 0.5rem 0 0.25rem; }
+.now-place { margin: 0 0 0.6rem; font-size: 0.9rem; color: var(--red); font-weight: 600; }
+.now p { font-size: 0.98rem; }
+.now #now-text { margin: 0 0 0.6rem; }
+.now .tags { display: flex; flex-wrap: wrap; gap: 0.3rem 0.85rem; font-size: 0.85rem; }
+.now .tags a { color: var(--muted); }
+
+.scrubber { display: grid; grid-template-columns: auto auto auto 1fr; gap: 0.4rem; align-items: center; padding: 0.75rem 0 0.9rem; border-top: 1px solid var(--rule); }
+.scrubber input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--red); margin: 0.35rem 0 0; }
+.step {
+  font: 600 0.85rem/1 var(--sans); padding: 0.5rem 0.75rem; cursor: pointer;
+  border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); color: var(--ink);
+}
+.step:hover:not(:disabled) { border-color: var(--ink); }
+.step:disabled { opacity: 0.4; cursor: default; }
+.step.play { background: var(--ink); color: #fff; border-color: var(--ink); min-width: 4.5rem; }
+.scrub-label { grid-column: 1 / -1; display: flex; justify-content: space-between; margin: 0; font-size: 0.85rem; color: var(--muted); }
+
+.event-list { position: relative; list-style: none; margin: 0; padding: 0.25rem 0 1rem; overflow-y: auto; flex: 1; min-height: 0; }
+.event-list .item {
+  display: grid; grid-template-columns: 3.6rem 1fr; gap: 0 0.75rem; width: 100%; text-align: left;
+  padding: 0.6rem 1.25rem; border: 0; border-left: 3px solid transparent; background: none; cursor: pointer;
+  font: inherit; color: var(--ink);
+}
+.event-list .item:hover { background: var(--surface); }
+.event-list .item.active { background: var(--surface); border-left-color: var(--red); }
+.item-year { grid-row: span 2; font: 400 1.35rem/1.1 var(--display); color: var(--muted); }
+.item.active .item-year { color: var(--red); }
+.item.history .item-head { font-style: italic; }
+.item-head { font-weight: 600; font-size: 0.95rem; line-height: 1.3; }
+.item-place { font-size: 0.8rem; color: var(--muted); line-height: 1.3; }
+
+.leaflet-container { font-family: var(--sans); }
+.popup strong { font-family: var(--display); font-weight: 400; font-size: 1.15rem; display: block; margin-bottom: 0.3rem; }
+.popup .approx { margin: 0 0 0.4rem; font-size: 0.8rem; color: var(--muted); }
+.popup ul { list-style: none; margin: 0; padding: 0; }
+.popup li + li { border-top: 1px solid var(--rule); }
+.popup button { font: 600 0.85rem/1.3 var(--sans); background: none; border: 0; padding: 0.4rem 0; text-align: left; cursor: pointer; color: var(--ink); white-space: pre; }
+.popup button:hover { color: var(--red); }
+
+@media (max-width: 860px) {
+  .atlas-page { height: auto; overflow: visible; display: block; }
+  .atlas { display: block; }
+  .map-wrap { height: 46vh; }
+  .panel { border-left: 0; }
+  .event-list { overflow: visible; }
+  .map-views { top: 10px; right: 8px; }
+}
