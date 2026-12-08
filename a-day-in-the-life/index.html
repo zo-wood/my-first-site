@@ -9,17 +9,47 @@
 </head>
 <body>
 <tw-story><noscript><tw-noscript>JavaScript needs to be enabled to play {{STORY_NAME}}.</tw-noscript></noscript></tw-story>
-<tw-storydata name="A Day in the Life" startnode="5" creator="Twine" creator-version="2.10.0" format="Harlowe" format-version="3.3.9" ifid="75EF7485-7D49-479A-8F66-0C354FB5D9D2" options="" tags="" zoom="1" hidden><style role="stylesheet" id="twine-user-stylesheet" type="text/twine-css">html, body { background: #000; margin: 0; }
+<tw-storydata name="A Day in the Life" startnode="5" creator="Twine" creator-version="2.10.0" format="Harlowe" format-version="3.3.9" ifid="75EF7485-7D49-479A-8F66-0C354FB5D9D2" options="" tags="" zoom="1" hidden><style role="stylesheet" id="twine-user-stylesheet" type="text/twine-css">@import url("https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Big+Shoulders+Display:wght@600;700;800&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400;1,7..72,600&display=swap");
+
+/* ---------- Type & color tokens ----------
+   --display : scene headers, clock, meter numbers (city-signage condensed)
+   --read    : the narrative (a serif built for long reading)
+   --ui      : choices, labels, buttons (high-legibility sans)          */
+:root {
+  --display: "Big Shoulders Display", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --read: "Literata", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --ui: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ink: #f3ede4;
+  --gold: #ffc56b;
+  --health: #ef6461;
+  --energy: #f2c14e;
+  --happiness: #5cc8a1;
+  --crit: #ff4b4b;
+  --accent: #ffc56b;
+  --hud-h: 7rem;
+}
+/* Mood accents: set from each passage's music tag */
+body[data-mood="morning"], body[data-mood="title"] { --accent: #ffb877; }
+body[data-mood="street"] { --accent: #8fc3ff; }
+body[data-mood="work"] { --accent: #9fd0e6; }
+body[data-mood="night"] { --accent: #a9a6ff; }
+body[data-mood="tense"], body[data-mood="gang"] { --accent: #ff7d6b; }
+body[data-mood="prison"] { --accent: #b7c0cc; }
+body[data-mood="suburb"] { --accent: #9be38f; }
+body[data-mood="struggle"] { --accent: #e8b878; }
+body[data-mood="death"] { --accent: #cfc8bd; }
+
+html, body { background: #000; margin: 0; }
 tw-story {
   background: transparent !important;
-  color: #f3ede4;
-  font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-  font-size: 1.12rem;
-  line-height: 1.65;
+  color: var(--ink);
+  font-family: var(--read);
+  font-size: 1.14rem;
+  line-height: 1.72;
   width: auto !important;
-  max-width: 44rem;
+  max-width: 46rem;
   margin: 0 auto !important;
-  padding: 7.5rem 16px 4rem !important;
+  padding: calc(var(--hud-h) + 1.25rem) 16px 5rem !important;
   position: relative;
   z-index: 1;
   min-height: 100vh;
@@ -27,91 +57,274 @@ tw-story {
 }
 tw-passage {
   display: block;
-  background: rgba(10, 10, 14, 0.9);
+  position: relative;
+  background: rgba(12, 11, 16, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 14px;
-  padding: 2.4rem 1.6rem 1.5rem;
+  border-radius: 16px;
+  padding: 1.7rem 1.9rem 1.6rem;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
 }
-tw-passage { position: relative; }
 tw-sidebar {
-  position: absolute !important; top: 0.6rem; left: 0.7rem; z-index: 2;
+  position: absolute !important; top: 0.7rem; right: 0.8rem; left: auto !important; z-index: 2;
   width: auto !important; height: auto !important; padding: 0 !important; margin: 0 !important;
-  display: flex; gap: 0.6rem; color: #f3ede4; opacity: 0.55;
+  display: flex; gap: 0.6rem; color: var(--ink); opacity: 0.5;
 }
 tw-sidebar tw-icon { font-size: 1.1rem !important; line-height: 1; height: auto !important; }
+
+/* ---------- Choices: the player's voice, in the UI face ---------- */
 tw-link, .enchantment-link {
   display: inline-block;
-  color: #ffc56b !important;
-  font-weight: 600;
-  padding: 0.35rem 0.85rem;
-  margin: 0.2rem 0;
-  border: 1px solid rgba(255, 197, 107, 0.45);
-  border-radius: 8px;
-  background: rgba(255, 197, 107, 0.08);
-  transition: background 0.2s, color 0.2s;
+  width: 100%;
+  box-sizing: border-box;
+  position: relative;
+  margin: 0.22rem 0;
+  padding: 0.72rem 1rem 0.72rem 2.3rem;
+  font: 700 1.02rem/1.35 var(--ui);
+  color: var(--gold) !important;
+  text-align: left;
+  border: 1px solid rgba(255, 197, 107, 0.42);
+  border-radius: 10px;
+  background: rgba(255, 197, 107, 0.07);
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
 }
-tw-link:hover, .enchantment-link:hover { background: rgba(255, 197, 107, 0.22); color: #fff !important; }
+tw-link::before, .enchantment-link::before {
+  content: "▸"; position: absolute; left: 1rem; top: 0.72rem; opacity: 0.8;
+}
+tw-link:hover, .enchantment-link:hover { background: rgba(255, 197, 107, 0.2); border-color: var(--gold); color: #fff !important; }
+tw-link:focus-visible, button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+tw-passage em, tw-passage i { font-style: italic; }
 
+/* Choice effect chips inside each choice button */
+.fx { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.45rem; }
+.fx-chip {
+  display: inline-flex; align-items: center; gap: 0.25rem;
+  padding: 0.18rem 0.5rem; border-radius: 6px;
+  font: 700 0.85rem/1.2 var(--ui); font-variant-numeric: tabular-nums;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.fx-icon { font-size: 0.9rem; font-family: var(--ui); }
+.fx-health { color: #ff9a97; }
+.fx-energy { color: #ffd982; }
+.fx-happiness { color: #8fe3c4; }
+.fx-money { color: #9fe3b0; }
+.fx-chip.down { background: rgba(255, 75, 75, 0.12); border-color: rgba(255, 75, 75, 0.35); }
+.fx-chip.up { background: rgba(92, 200, 161, 0.12); border-color: rgba(92, 200, 161, 0.35); }
+.fx-chip.maybe { border-style: dashed; }
+tw-link:hover .fx-chip { color: #fff; }
+.tut-fx { display: inline-flex; margin: 0 0.2rem; vertical-align: middle; }
+
+/* ---------- Scene header (built by the Story JavaScript) ---------- */
+.scene-head .sh-name, .scene-head .sh-tags, .scene-head:not(.ready) { display: none; }
+.scene-head.ready {
+  display: flex; align-items: stretch; gap: 1.1rem;
+  margin: 0 0 1.3rem; padding: 0 2.5rem 1.1rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.sh-time {
+  display: flex; align-items: flex-start; gap: 0.2rem;
+  padding-right: 1.1rem; border-right: 3px solid var(--accent);
+  font: 800 3.3rem/0.85 var(--display); color: var(--accent);
+  font-variant-numeric: tabular-nums; transition: color 0.8s, border-color 0.8s;
+}
+.sh-ampm { font: 700 1rem/1 var(--display); margin-top: 0.15rem; }
+.sh-text { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.sh-act { margin: 0; font: italic 600 0.95rem/1.2 var(--read); color: var(--accent); transition: color 0.8s; }
+.sh-title { margin: 0.15rem 0 0.2rem; font: 700 2.05rem/1 var(--display); letter-spacing: 0.01em; color: #fff; }
+.sh-place { margin: 0; font: 400 0.92rem/1.3 var(--ui); opacity: 0.72; }
+body[data-mood="tense"] .sh-title, body[data-mood="gang"] .sh-title { font-weight: 800; letter-spacing: 0.02em; }
+body[data-mood="death"] .sh-title { font-weight: 600; letter-spacing: 0.04em; }
+
+/* ---------- Scene image card ----------
+   Drop a file at images/<code>.jpg (e.g. images/m01.jpg), or set img: in SCENE_ART. */
+.scene-art { margin: 0 0 1.35rem; }
+.art-frame {
+  position: relative; aspect-ratio: 16 / 7; overflow: hidden;
+  border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.14);
+  background-color: #1a1820;
+}
+.art-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.art-icon {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: 3.6rem; line-height: 1; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.6));
+}
+.art-frame.has-img .art-icon { display: none; }
+.art-slot {
+  position: absolute; left: 0.6rem; bottom: 0.5rem; padding: 0.15rem 0.5rem;
+  font: 400 0.75rem/1.4 var(--ui); background: rgba(0, 0, 0, 0.7); border-radius: 6px; color: #fff;
+}
+.scene-art figcaption { margin-top: 0.45rem; font: italic 400 0.92rem/1.4 var(--read); opacity: 0.72; }
+
+/* ---------- Inner monologue when a meter is critical ---------- */
+.inner-voice {
+  margin: 0 0 1.3rem; padding: 0.75rem 1rem;
+  font: italic 400 1.05rem/1.6 var(--read); color: #ffdcd6;
+  background: rgba(255, 75, 75, 0.09);
+  border-left: 3px solid var(--crit); border-radius: 0 10px 10px 0;
+}
+
+/* ---------- HUD: bigger, labelled meters ---------- */
 .hud {
   position: fixed; top: 0; left: 0; right: 0; z-index: 20;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 1.2rem;
-  padding: 0.55rem 16px 0.65rem;
-  background: rgba(0, 0, 0, 0.72);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  font: 600 0.75rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
-  letter-spacing: 0.03em; color: #eee;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 0.6rem 1.6rem; align-items: end;
+  padding: 0.85rem max(18px, calc((100vw - 58rem) / 2)) 0.95rem;
+  background: rgba(6, 6, 10, 0.88);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-family: var(--ui); color: #eee;
 }
-.hud .where { flex: 1 1 100%; font-weight: 500; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.7rem; }
-.meter { display: flex; align-items: center; gap: 0.45rem; flex: 1 1 9rem; }
-.meter span, .money span { opacity: 0.75; }
-.meter .track { flex: 1; height: 7px; min-width: 3rem; background: rgba(255, 255, 255, 0.14); border-radius: 4px; overflow: hidden; }
-.meter .track tw-hook { display: block; height: 100%; border-radius: 4px; transition: width 0.6s ease; }
-.meter b { min-width: 1.6rem; text-align: right; font-variant-numeric: tabular-nums; }
-.health .track tw-hook { background: #ef6461; }
-.energy .track tw-hook { background: #f2c14e; }
-.happiness .track tw-hook { background: #5cc8a1; }
-.money b { color: #9fe3b0; font-variant-numeric: tabular-nums; }
+.meter, .money { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0.35rem 0.6rem; }
+.m-label { font: 700 0.98rem/1.1 var(--ui); opacity: 0.88; }
+.m-val { font: 800 1.85rem/0.9 var(--display); font-variant-numeric: tabular-nums; text-align: right; }
+.meter .track {
+  grid-column: 1 / -1; height: 14px; border-radius: 7px; overflow: hidden;
+  background: rgba(255, 255, 255, 0.13); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.meter .track tw-hook { display: block; height: 100%; border-radius: 7px; transition: width 0.7s ease, background-color 0.4s; }
+.meter[data-stat="health"] .track tw-hook { background: var(--health); }
+.meter[data-stat="energy"] .track tw-hook { background: var(--energy); }
+.meter[data-stat="happiness"] .track tw-hook { background: var(--happiness); }
+.meter[data-stat="health"] .m-val { color: #ff9a97; }
+.meter[data-stat="energy"] .m-val { color: #ffd982; }
+.meter[data-stat="happiness"] .m-val { color: #8fe3c4; }
+.money { grid-template-columns: auto; justify-items: end; padding-bottom: 0.1rem; }
+.money .m-val { color: #9fe3b0; }
 
+/* Critical state (< 25): set by the Story JavaScript */
+.meter.crit .m-label::before { content: "⚠ "; color: var(--crit); }
+.meter.crit .m-val { color: var(--crit) !important; }
+.meter.crit .track { box-shadow: inset 0 0 0 1px var(--crit), 0 0 12px rgba(255, 75, 75, 0.55); }
+.meter.crit .track tw-hook { background: var(--crit) !important; animation: crit-pulse 1.1s ease-in-out infinite; }
+@keyframes crit-pulse { 50% { opacity: 0.35; } }
+
+.hud-warn { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 0.25rem; }
+.hud-warn p {
+  margin: 0; padding: 0.4rem 0.75rem; border-radius: 8px;
+  font: 700 0.9rem/1.35 var(--ui); color: #fff;
+  background: rgba(255, 75, 75, 0.2); border: 1px solid rgba(255, 75, 75, 0.55);
+}
+.hud-warn p::before { content: "⚠ "; }
+
+/* Change chips (+10 / -5) that flash beside a meter after each choice */
+.delta {
+  position: absolute; right: 0; top: -0.2rem; transform: translateY(-100%);
+  font: 700 0.85rem/1 var(--ui); padding: 0.2rem 0.4rem; border-radius: 6px;
+  animation: delta-float 2.6s ease-out forwards; pointer-events: none;
+}
+.delta.up { color: #0c2a1c; background: #8fe3b0; }
+.delta.down { color: #fff; background: #d8434b; }
+@keyframes delta-float {
+  0% { opacity: 0; transform: translateY(-60%); }
+  12% { opacity: 1; transform: translateY(-100%); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-130%); }
+}
+
+/* ---------- Title screen ---------- */
 .title-card { text-align: center; margin: 0.5rem 0 1.5rem; }
-.title-card h1 { font-size: 2.4rem; line-height: 1.1; margin: 0 0 0.4rem; letter-spacing: 0.01em; }
-.tagline { margin: 0; opacity: 0.75; font-style: italic; }
+.title-card h1 { font: 800 3.4rem/0.95 var(--display); margin: 0 0 0.6rem; letter-spacing: 0.01em; color: #fff; }
+.tagline { margin: 0; opacity: 0.78; font-style: italic; }
+.title-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: stretch; margin-top: 0.5rem; }
+.title-actions tw-link { flex: 1 1 14rem; width: auto; margin: 0; }
+.open-tutorial, #tutorial-toggle {
+  font: 700 1rem/1.2 var(--ui); color: var(--ink); cursor: pointer;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 10px;
+  padding: 0.72rem 1.1rem;
+}
+.open-tutorial:hover, #tutorial-toggle:hover { background: rgba(255, 255, 255, 0.16); }
 .name-box { margin: 1.25rem 0 1rem; }
-.name-box label { display: block; font: 700 0.8rem/1.2 system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.85; margin-bottom: 0.4rem; }
+.name-box label { display: block; font: 700 0.95rem/1.2 var(--ui); opacity: 0.9; margin-bottom: 0.4rem; }
 .name-box input {
-  width: 100%; max-width: 22rem; box-sizing: border-box; padding: 0.55rem 0.75rem;
-  font: inherit; color: #f3ede4; background: rgba(255, 255, 255, 0.08);
+  width: 100%; max-width: 22rem; box-sizing: border-box; padding: 0.6rem 0.8rem;
+  font: 400 1.05rem var(--ui); color: var(--ink); background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 197, 107, 0.5); border-radius: 8px;
 }
 .name-box tw-expression[name="input"] { margin-left: 0 !important; width: 100% !important; max-width: 22rem; border: none !important; padding: 0 !important; }
-.name-box input:focus { outline: 2px solid #ffc56b; outline-offset: 1px; }
-.name-box small { display: block; margin-top: 0.35rem; font-size: 0.8rem; opacity: 0.6; }
-.hint { display: block; margin-top: 1rem; font-size: 0.85rem; opacity: 0.6; }
+.name-box input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.name-box small { display: block; margin-top: 0.35rem; font: 400 0.85rem var(--ui); opacity: 0.65; }
+.hint { display: block; margin-top: 1rem; font: 400 0.88rem/1.45 var(--ui); opacity: 0.65; }
 
-.ending-label {
-  display: inline-block; margin-bottom: 0.8rem; padding: 0.25rem 0.7rem;
-  font: 700 0.75rem/1.2 system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase;
-  border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px;
-}
-.recap { margin-top: 1.5rem; padding: 1rem 1.1rem; border-radius: 10px; background: rgba(255, 255, 255, 0.05); font-size: 0.95rem; }
-.gallery { margin: 1.25rem 0; padding: 1rem 1.1rem; border-radius: 10px; background: rgba(255, 255, 255, 0.05); font-size: 0.95rem; }
-.gallery .gtitle { font: 700 0.8rem/1.2 system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.5rem; opacity: 0.85; }
-.gallery .end { padding: 0.3rem 0; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+/* ---------- Endings ---------- */
+.recap { margin-top: 1.5rem; padding: 1rem 1.1rem; border-radius: 10px; background: rgba(255, 255, 255, 0.05); font-size: 0.98rem; }
+.recap strong, .recap b { font-family: var(--display); font-size: 1.3rem; font-weight: 700; }
+.gallery { margin: 1.25rem 0; padding: 1rem 1.1rem; border-radius: 10px; background: rgba(255, 255, 255, 0.05); font-size: 0.98rem; }
+.gallery .gtitle { font: 700 1.35rem/1.2 var(--display); margin-bottom: 0.5rem; }
+.gallery .end { padding: 0.35rem 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
 .gallery .found { color: #ffd98a; font-weight: 600; }
-.gallery .locked { opacity: 0.7; }
-.gallery small { display: block; font-size: 0.85rem; font-style: italic; opacity: 0.85; }
+.gallery .locked { opacity: 0.72; }
+.gallery small { display: block; font-size: 0.88rem; font-style: italic; opacity: 0.85; }
 
+/* ---------- Background + floating buttons ---------- */
 .scene-layer { position: fixed; inset: 0; z-index: 0; opacity: 0; transition: opacity 1.4s ease; pointer-events: none; }
-#music-toggle {
-  position: fixed; right: 16px; bottom: 16px; z-index: 30;
-  font: 600 0.8rem/1 system-ui, sans-serif; color: #fff;
-  background: rgba(0, 0, 0, 0.7); border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 999px; padding: 0.55rem 0.9rem; cursor: pointer;
+.float-btns { position: fixed; right: 16px; bottom: 16px; z-index: 30; display: flex; gap: 0.5rem; }
+#music-toggle, #tutorial-toggle {
+  font: 700 0.85rem/1 var(--ui); color: #fff;
+  background: rgba(0, 0, 0, 0.75); border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px; padding: 0.6rem 0.95rem; cursor: pointer;
 }
-@media (max-width: 600px) {
-  tw-story { padding-top: 9rem !important; font-size: 1.05rem; }
-  tw-passage { padding: 2.2rem 1.1rem 1.2rem; }
-  .meter { flex-basis: 40%; }
+
+/* ---------- How-to-play modal ---------- */
+.tut-backdrop {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px;
+  background: rgba(0, 0, 0, 0.72); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+}
+.tut-backdrop[hidden] { display: none; }
+.tut-card {
+  width: min(36rem, 100%); max-height: calc(100vh - 32px); overflow: auto; box-sizing: border-box;
+  background: #15131b; color: var(--ink); border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px; padding: 1.6rem 1.7rem 1.3rem; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  font: 400 1.02rem/1.6 var(--ui);
+  animation: tut-in 0.25s ease-out;
+}
+@keyframes tut-in { from { opacity: 0; transform: translateY(10px); } }
+.tut-step-count { margin: 0 0 0.2rem; font: italic 600 0.95rem var(--read); color: var(--gold); }
+.tut-card h2 { margin: 0 0 0.8rem; font: 800 2.2rem/1 var(--display); color: #fff; }
+.tut-card p { margin: 0 0 0.8rem; }
+.tut-card ul { margin: 0 0 0.8rem; padding: 0; list-style: none; display: grid; gap: 0.7rem; }
+.tut-card li strong { color: #fff; }
+.tut-meter { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.2rem 0.9rem; align-items: start; }
+.tut-meter b { font: 800 1.35rem/1.1 var(--display); }
+.tut-meter .mini { grid-column: 1; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.13); overflow: hidden; }
+.tut-meter .mini i { display: block; height: 100%; width: 65%; }
+.tut-meter span { grid-column: 2; grid-row: 1 / span 2; font-size: 0.95rem; line-height: 1.5; }
+.tut-meter.health b { color: #ff9a97; } .tut-meter.health .mini i { background: var(--health); }
+.tut-meter.energy b { color: #ffd982; } .tut-meter.energy .mini i { background: var(--energy); width: 40%; }
+.tut-meter.happiness b { color: #8fe3c4; } .tut-meter.happiness .mini i { background: var(--happiness); width: 20%; animation: crit-pulse 1.1s infinite; background: var(--crit); }
+.tut-meter.money b { color: #9fe3b0; } .tut-meter.money .mini { visibility: hidden; }
+.tut-note { font-size: 0.92rem; opacity: 0.8; }
+.tut-dots { display: flex; gap: 0.4rem; margin: 1rem 0 0.9rem; }
+.tut-dots i { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: rgba(255, 255, 255, 0.22); }
+.tut-dots i.on { background: var(--gold); }
+.tut-nav { display: flex; gap: 0.5rem; align-items: center; }
+.tut-nav .spacer { flex: 1; }
+.tut-nav button {
+  font: 700 0.98rem/1 var(--ui); padding: 0.7rem 1.1rem; border-radius: 10px; cursor: pointer;
+  color: var(--ink); background: transparent; border: 1px solid rgba(255, 255, 255, 0.3);
+}
+.tut-nav button.primary { color: #1b1306; background: var(--gold); border-color: var(--gold); }
+.tut-nav button.skip { border-color: transparent; text-decoration: underline; padding-left: 0.2rem; padding-right: 0.2rem; opacity: 0.8; }
+.tut-nav button[hidden] { display: none; }
+
+@media (max-width: 640px) {
+  tw-story { font-size: 1.06rem; }
+  tw-passage { padding: 1.3rem 1.1rem 1.2rem; }
+  .hud { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 1rem; padding: 0.65rem 14px 0.75rem; }
+  .money { grid-template-columns: 1fr auto; justify-items: stretch; }
+  .m-label { font-size: 0.88rem; }
+  .m-val { font-size: 1.5rem; }
+  .meter .track { height: 11px; }
+  .sh-time { font-size: 2.5rem; padding-right: 0.8rem; }
+  .sh-title { font-size: 1.65rem; }
+  .scene-head.ready { gap: 0.8rem; padding-right: 2rem; }
+  .art-frame { aspect-ratio: 16 / 9; }
+  .title-card h1 { font-size: 2.7rem; }
+  .tut-meter { grid-template-columns: 1fr; }
+  .tut-meter span { grid-column: 1; grid-row: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .meter.crit .track tw-hook, .tut-meter.happiness .mini i { animation: none; }
+  .delta { animation-duration: 3.5s; }
+  .tut-card { animation: none; }
+  .scene-layer, .meter .track tw-hook { transition: none; }
 }</style><script role="script" id="twine-user-script" type="text/twine-javascript">(function () {
   "use strict";
   if (window.__dayInTheLife) return;
@@ -413,6 +626,369 @@ tw-link:hover, .enchantment-link:hover { background: rgba(255, 197, 107, 0.22); 
     var want = pendingMood; mood = null; setMood(want);
   }
 
+  /* =================== SCENE IMAGES & HEADERS ===================
+     Every scene shows an image card under its header.
+     - Easiest: put an image in an "images" folder next to index.html, named
+       after the passage code in lowercase:  "M01 Alarm" -> images/m01.jpg,
+       "W04a Skip Lunch" -> images/w04a.jpg,  "END Excellence" -> images/end-excellence.jpg
+     - Or set img: to any file path or URL in the list below. img: "" uses the default file name.
+     - Until an image exists, the card shows the scene's illustrated background plus the icon.
+     - title: is the scene header. caption: sits under the image (and is its alt text).
+     Set SHOW_IMAGE_SLOTS to true while working to see each card's expected file name. */
+  var IMAGE_FOLDER = "images/";
+  var IMAGE_EXT = ".jpg";
+  var AUTO_IMAGES = true;
+  var SHOW_IMAGE_SLOTS = false;
+  var SCENE_ART = {
+    "M01 Alarm":             { title: "The alarm",              icon: "⏰", caption: "Two messages are waiting on your phone." },
+    "M02a Iron the Shirt":   { title: "Pressing the shirt",     icon: "👔", caption: "Points first, then the band." },
+    "M02b Snooze":           { title: "Ten more minutes",       icon: "😴", caption: "Your body thanks you. Your schedule does not." },
+    "M02c Scroll":           { title: "Just the weather",       icon: "📱", caption: "A video from another city." },
+    "M03 Out the Door":      { title: "Out the door",           icon: "🚪", caption: "One last look in the hallway mirror." },
+    "C01 Running for the Bus": { title: "Running for the bus",  icon: "🚓", caption: "A patrol car slows beside you and keeps pace." },
+    "C02 Stay Calm":         { title: "Hands where they can see them", icon: "✋", caption: "You narrate every motion." },
+    "C02 Know Your Rights":  { title: "Am I being detained?",   icon: "⚖️", caption: "Twenty-five minutes on the curb." },
+    "C01 Rideshare":         { title: "Ms. Pat's car",          icon: "🚗", caption: "Gospel station turned up, pine air freshener." },
+    "C01 Bus Stop":          { title: "The bus stop",           icon: "🚏", caption: "The bus is four minutes out." },
+    "C02 Help Gloria":       { title: "Two bags, one juice box", icon: "🛍️", caption: "Ms. Gloria and her grandson Malik." },
+    "C02 Rehearse":          { title: "One more run-through",   icon: "🎧", caption: "The revenue chart, then the forecast." },
+    "C01 Corner Shop":       { title: "Kim's Corner Market",    icon: "☕", caption: "Large, black, one sugar." },
+    "C02 Speak to Guard":    { title: "Is there a problem?",    icon: "🗣️", caption: "Mr. Kim leans over the counter." },
+    "C02 Let It Go":         { title: "Pay. Leave.",            icon: "🧾", caption: "The coffee tastes fine." },
+    "W01 Arrival":           { title: "The lobby",              icon: "🏢", caption: "Your badge is in plain view." },
+    "W01a Elevator":         { title: "Twelve floors of silence", icon: "🛗", caption: "Good morning, a beat too late." },
+    "W01b Stairs":           { title: "Fourteen flights",       icon: "🪜", caption: "Alone is easier." },
+    "W01c Conference Room":  { title: "Conference Room B",      icon: "🪑", caption: "Twelve chairs." },
+    "W02 Presentation":      { title: "The presentation",       icon: "📊", caption: "The numbers on the screen behind you." },
+    "W03 Speak Up":          { title: "Slide six",              icon: "☝️", caption: "Happy to walk through the data behind it." },
+    "W03 Let It Slide":      { title: "Filed with the others",  icon: "🗂️", caption: "The file is getting heavy." },
+    "W04 Lunch":             { title: "Mom calls",              icon: "📞", caption: "Three hundred forty dollars for her pills." },
+    "W04a Skip Lunch":       { title: "Working through lunch",  icon: "💻", caption: "Forty-one emails and an expired granola bar." },
+    "W04b Lunch with Tasha": { title: "Lunch with Tasha",       icon: "🥗", caption: "Her fork frozen in the air." },
+    "W04c Greg's Ask":       { title: "Greg's ask",             icon: "📋", caption: "It's volunteer, technically." },
+    "W04d Committee Yes":    { title: "Happy to help",          icon: "🤝", caption: "The Juneteenth lunch is yours now." },
+    "W04e Committee No":     { title: "Known for your work",    icon: "💬", caption: "One eye-roll emoji, sent back." },
+    "W05 End of Day":        { title: "Five o'clock",           icon: "🕔", caption: "The laptop closes." },
+    "E00 Walk Home":         { title: "The walk home",          icon: "🌆", caption: "The neighborhood doing its evening thing." },
+    "E00a Barbershop":       { title: "Lou's barbershop",       icon: "💈", caption: "Three chairs, one TV, a debate that never ends." },
+    "E00b Court":            { title: "Pickup at the court",    icon: "🏀", caption: "Three in a row in work shoes." },
+    "E01 Evening":           { title: "Dre's offer",            icon: "🎒", caption: "One hour. Five hundred dollars." },
+    "E01a Ask Dre":          { title: "What's in the bag?",     icon: "❓", caption: "You don't know, you can't say." },
+    "E02 Turn It Down":      { title: "Not tonight",            icon: "🏠", caption: "The fridge hums." },
+    "E02 The Run":           { title: "The gray Camry",         icon: "🔑", caption: "Don't open it. Don't speed." },
+    "E03 Application":       { title: "The application",        icon: "📝", caption: "Submitted at 11:58." },
+    "E03 Night Shift":       { title: "Night shift",            icon: "📦", caption: "Scanner, box, conveyor." },
+    "E04 Sit Down":          { title: "Tell someone",           icon: "🚑", caption: "Luis sits with you on an overturned crate." },
+    "E03 Rest":              { title: "Call Mom, then sleep",   icon: "🌙", caption: "The phone still on your chest." },
+    "E03 Highway":           { title: "Blue lights",            icon: "🚨", caption: "Dre's car. Dre's taillight." },
+    "E04 Consent":           { title: "Go ahead",               icon: "🔦", caption: "Less than a minute." },
+    "E04 Refuse":            { title: "I don't consent",        icon: "🐕", caption: "Forty minutes on the shoulder." },
+    "E03 Back Streets":      { title: "The back streets",       icon: "🛣️", caption: "Every stop sign, done perfect." },
+    "E04 One Time":          { title: "This was one time",      icon: "💊", caption: "A pharmacy bill, paid from a parking lot." },
+    "E04 All In":            { title: "I'm in",                 icon: "🌃", caption: "The corner on Fulton Street." },
+    "END Excellence":        { title: "Excellence",             icon: "🏡", caption: "A house with a lawn." },
+    "END The Struggle":      { title: "The Struggle",           icon: "🛋️", caption: "The corner of the couch that's shaped like you." },
+    "END The System":        { title: "The System",             icon: "🔒", caption: "A bolted-down table." },
+    "END The Crew":          { title: "The Crew",               icon: "🖤", caption: "A black suit that fits." },
+    "END Gone Too Soon":     { title: "Gone Too Soon",          icon: "🕊️", caption: "The good blue shirt, ironed once a year." }
+  };
+  var ACTS = { M: "Morning", C: "The commute", W: "At work", E: "Evening", END: "Ending" };
+
+  function codeOf(name) {
+    var first = name.split(" ")[0];
+    if (first === "END") return "end-" + name.slice(4).toLowerCase().replace(/^the\s+/, "").replace(/[^a-z0-9]+/g, "-").replace(/-+$/, "");
+    return first.toLowerCase();
+  }
+  function cardCss(s) {
+    var parts = [];
+    if (s.top) parts.push(svgUrl(s.top, "xMidYMin slice") + " left top / auto 70% repeat-x");
+    if (s.art) parts.push(svgUrl(s.art, s.ratio) + (s.size ? " center bottom / cover no-repeat" : " left bottom / auto 88% repeat-x"));
+    parts.push(s.sky);
+    return parts.join(", ");
+  }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function buildHeader(head, name, clock, place) {
+    var info = SCENE_ART[name] || {};
+    var first = name.split(" ")[0];
+    var act = ACTS[first] || ACTS[first.charAt(0)] || "";
+    head.textContent = "";
+    var m = clock.match(/^(\d{1,2}:\d{2})\s*(AM|PM)?$/i);
+    if (m) {
+      var t = el("div", "sh-time");
+      t.setAttribute("aria-label", clock);
+      t.appendChild(el("span", "sh-hm", m[1]));
+      if (m[2]) t.appendChild(el("span", "sh-ampm", m[2].toUpperCase()));
+      head.appendChild(t);
+    }
+    var txt = el("div", "sh-text");
+    if (act) txt.appendChild(el("p", "sh-act", act));
+    txt.appendChild(el("h2", "sh-title", info.title || name.replace(/^\S+\s+/, "")));
+    if (place) txt.appendChild(el("p", "sh-place", place));
+    head.appendChild(txt);
+    head.classList.add("ready");
+  }
+
+  function buildArt(name, sceneName) {
+    var info = SCENE_ART[name] || {};
+    var fig = el("figure", "scene-art");
+    var frame = el("div", "art-frame");
+    var s = SCENES[sceneName];
+    if (s) frame.style.background = cardCss(s);
+    var icon = el("div", "art-icon", info.icon || "");
+    icon.setAttribute("aria-hidden", "true");
+    frame.appendChild(icon);
+    var src = info.img || (AUTO_IMAGES ? IMAGE_FOLDER + codeOf(name) + IMAGE_EXT : "");
+    if (SHOW_IMAGE_SLOTS) frame.appendChild(el("span", "art-slot", info.img || src));
+    if (src) {
+      var img = new Image();
+      img.alt = info.caption || "";
+      img.onload = function () { frame.insertBefore(img, frame.firstChild); frame.classList.add("has-img"); };
+      img.src = src;
+    }
+    fig.appendChild(frame);
+    if (info.caption) fig.appendChild(el("figcaption", null, info.caption));
+    else fig.setAttribute("aria-hidden", "true");
+    return fig;
+  }
+
+  /* ---- Choice effects: exact meter changes shown on each choice button ----
+     Read straight from the story: a choice's numbers are the (set: $stat to it +/- N)
+     lines in the passage it leads to. Changes inside an (if:) hook depend on earlier
+     choices, so that meter shows "?" instead of a number. */
+  var FX_STATS = [
+    { key: "health", icon: "❤", label: "Health" },
+    { key: "energy", icon: "⚡", label: "Energy" },
+    { key: "happiness", icon: "☺", label: "Happiness" },
+    { key: "money", icon: "$", label: "Money" }
+  ];
+  var srcCache = {}, fxCache = {};
+  function passageSource(name) {
+    if (srcCache[name] == null) {
+      var found = null;
+      document.querySelectorAll("tw-passagedata").forEach(function (d) { if (d.getAttribute("name") === name) found = d; });
+      srcCache[name] = found ? found.textContent : "";
+    }
+    return srcCache[name];
+  }
+  function effectsOf(name) {
+    if (fxCache[name]) return fxCache[name];
+    var text = passageSource(name), depth = 0, sure = {}, unsure = {};
+    var re = /^\(set:\s*\$(health|energy|happiness|money)\s+to\s+it\s*([+-])\s*(\d+)\s*\)/;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text.charAt(i);
+      if (ch === "[") depth++;
+      else if (ch === "]") depth = Math.max(0, depth - 1);
+      else if (ch === "(" && text.substr(i, 5) === "(set:") {
+        var m = text.slice(i).match(re);
+        if (!m) continue;
+        var n = parseInt(m[3], 10) * (m[2] === "-" ? -1 : 1);
+        if (depth === 0) sure[m[1]] = (sure[m[1]] || 0) + n;
+        else unsure[m[1]] = true;
+      }
+    }
+    return (fxCache[name] = { sure: sure, unsure: unsure });
+  }
+  function linkTargets(name) {
+    var map = {}, re = /\[\[(.+?)\]\]/g, m;
+    var text = passageSource(name);
+    while ((m = re.exec(text))) {
+      var inner = m[1], label, target;
+      if (inner.indexOf("->") >= 0) { label = inner.slice(0, inner.lastIndexOf("->")); target = inner.slice(inner.lastIndexOf("->") + 2); }
+      else if (inner.indexOf("|") >= 0) { label = inner.slice(0, inner.indexOf("|")); target = inner.slice(inner.indexOf("|") + 1); }
+      else { label = target = inner; }
+      map[label.replace(/\s+/g, " ").trim()] = target.trim();
+    }
+    return map;
+  }
+  function addChoiceEffects(p, name) {
+    var targets = linkTargets(name);
+    p.querySelectorAll("tw-link").forEach(function (link) {
+      if (link.querySelector(".fx")) return;
+      var target = targets[link.textContent.replace(/\s+/g, " ").trim()];
+      if (!target) return;
+      var fx = effectsOf(target), row = el("span", "fx"), spoken = [];
+      FX_STATS.forEach(function (st) {
+        var v = fx.sure[st.key], maybe = fx.unsure[st.key];
+        if (!v && !maybe) return;
+        var txt = v ? (v > 0 ? "+" : "−") + Math.abs(v) : "";
+        if (maybe) txt += "?";
+        var chip = el("span", "fx-chip fx-" + st.key + (v > 0 ? " up" : v < 0 ? " down" : " maybe"));
+        chip.appendChild(el("span", "fx-icon", st.icon));
+        chip.appendChild(document.createTextNode(" " + txt));
+        row.appendChild(chip);
+        spoken.push(st.label + " " + (v ? (v > 0 ? "plus " : "minus ") + Math.abs(v) : "") + (maybe ? (v ? ", maybe more" : "depends on earlier choices") : ""));
+      });
+      if (!row.childNodes.length) return;
+      row.setAttribute("aria-label", spoken.join("; "));
+      if (Object.keys(fx.unsure).length) row.title = "? = depends on choices you made earlier";
+      link.appendChild(row);
+    });
+  }
+
+  /* ---- Meter warnings and change chips ---- */
+  var prevStats = null, prevPassage = null;
+  function readStat(node) {
+    var v = node.querySelector(".m-val");
+    return v ? parseInt(v.textContent.replace(/[^0-9-]/g, ""), 10) : NaN;
+  }
+  function updateMeters(hud, name) {
+    var now = {};
+    hud.querySelectorAll("[data-stat]").forEach(function (node) {
+      var stat = node.getAttribute("data-stat"), val = readStat(node);
+      if (isNaN(val)) return;
+      now[stat] = val;
+      if (node.classList.contains("meter")) node.classList.toggle("crit", val < 25);
+      if (prevStats && name !== prevPassage && prevStats[stat] != null && prevStats[stat] !== val) {
+        var d = val - prevStats[stat];
+        var chip = el("em", "delta " + (d > 0 ? "up" : "down"), (d > 0 ? "+" : "−") + Math.abs(d));
+        chip.setAttribute("aria-hidden", "true");
+        node.appendChild(chip);
+      }
+    });
+    prevStats = now; prevPassage = name;
+    var story = document.querySelector("tw-story");
+    if (story) document.documentElement.style.setProperty("--hud-h", hud.offsetHeight + "px");
+  }
+
+  function enhancePassage(p) {
+    if (p.__enhanced) return;
+    var head = p.querySelector(".scene-head");
+    if (!head) { // title screen: start a fresh run of change chips
+      p.__enhanced = true; prevStats = null; prevPassage = null;
+      document.documentElement.style.setProperty("--hud-h", "0px");
+      return;
+    }
+    p.__enhanced = true;
+    var q = function (c) { var n = head.querySelector(c); return n ? n.textContent.trim() : ""; };
+    var name = q(".sh-name"), tags = q(".sh-tags").split(/\s+/), clock = q(".sh-clock"), place = q(".sh-place");
+    var sceneName = "", moodName = "";
+    tags.forEach(function (t) {
+      if (t.indexOf("scene-") === 0) sceneName = t.slice(6);
+      if (t.indexOf("music-") === 0) moodName = t.slice(6);
+    });
+    if (moodName) document.body.setAttribute("data-mood", moodName);
+    buildHeader(head, name, clock, place);
+
+    var anchor = p.querySelector("tw-sidebar");
+    var insertAfter = function (node, ref) {
+      if (ref && ref.parentNode === p) p.insertBefore(node, ref.nextSibling);
+      else p.insertBefore(node, p.firstChild);
+      return node;
+    };
+    var last = insertAfter(head, anchor);
+    last = insertAfter(buildArt(name, sceneName), last);
+    var voice = p.querySelector(".inner-voice");
+    if (voice) last = insertAfter(voice, last);
+    // Drop the blank lines left at the top of the passage text.
+    for (var n = last.nextSibling; n;) {
+      var next = n.nextSibling;
+      var blank = n.nodeType === 3 ? !n.textContent.trim() :
+        n.nodeName === "BR" || (n.nodeType === 1 && !n.textContent.trim() && !n.querySelector("img, input, button, tw-link, div"));
+      if (!blank) break;
+      p.removeChild(n);
+      n = next;
+    }
+
+    addChoiceEffects(p, name);
+    var hud = p.querySelector(".hud");
+    if (hud) updateMeters(hud, name);
+  }
+  function scan() {
+    document.querySelectorAll("tw-passage").forEach(enhancePassage);
+  }
+  new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("resize", function () {
+    var hud = document.querySelector("tw-passage .hud");
+    if (hud) document.documentElement.style.setProperty("--hud-h", hud.offsetHeight + "px");
+  });
+
+  /* =================== HOW TO PLAY (skippable tutorial) =================== */
+  var TUTORIAL = [
+    { title: "One day. Your choices.",
+      html: "<p>You'll live one day in the life of a 24-year-old, from the 6:42 alarm to whatever comes after.</p>" +
+        "<p>Each scene opens with the <strong>time and place</strong> at the top. Read what happens, then tap one of the <strong>gold choices</strong> underneath.</p>" +
+        "<p>Each choice shows exactly what it will do to you: <span class='fx tut-fx'><span class='fx-chip fx-health down'><span class='fx-icon'>❤</span> −15</span><span class='fx-chip fx-energy down'><span class='fx-icon'>⚡</span> −10</span><span class='fx-chip fx-happiness up'><span class='fx-icon'>☺</span> +5</span></span> A <strong>?</strong> means the result depends on what you did earlier.</p>" +
+        "<p class='tut-note'>Changed your mind? The ↶ arrow in the corner of each scene steps back one choice.</p>" },
+    { title: "Four things you're always counting",
+      html: "<ul>" +
+        "<li class='tut-meter health'><b>Health</b><div class='mini'><i></i></div><span>Your body. Skipped meals, stress you swallow and hard physical work wear it down. <strong>If it reaches 0, your day ends.</strong></span></li>" +
+        "<li class='tut-meter energy'><b>Energy</b><div class='mini'><i></i></div><span>How much you have left to give. Sleep, food and coffee refill it. When it runs low, <strong>some choices disappear</strong>.</span></li>" +
+        "<li class='tut-meter happiness'><b>Happiness</b><div class='mini'><i></i></div><span>Your spirit. Kindness, standing up for yourself and time with people you love lift it. Swallowing slights lowers it, and it <strong>shapes how your story ends</strong>.</span></li>" +
+        "<li class='tut-meter money'><b>Money</b><div class='mini'></div><span>What's in your account. Some choices cost money, and some only appear if you can pay.</span></li>" +
+        "</ul>" },
+    { title: "Everything is connected",
+      html: "<ul>" +
+        "<li><strong>Stress lands on your body.</strong> Letting things slide or skipping lunch costs Happiness and Health at the same time.</li>" +
+        "<li><strong>Rest has a price.</strong> Sleeping in restores Energy and Health but makes you late, and being late changes how work goes.</li>" +
+        "<li><strong>Preparation adds up.</strong> An early start, rehearsing and enough Energy make the big presentation go better, and that opens new doors later.</li>" +
+        "<li><strong>Watch for warnings.</strong> When a meter drops below 25, its bar turns red and pulses, a warning appears under the meters, and you'll start to feel it in the story. That's your cue to choose differently.</li>" +
+        "</ul>" +
+        "<p class='tut-note'>After every choice, a small +10 or −5 flashes beside each meter that changed.</p>" },
+    { title: "Five ways this day can end",
+      html: "<p>There are <strong>five endings</strong>. The title screen keeps a checklist of the ones you've found, with a hint for each one you haven't.</p>" +
+        "<p>Some choices only show up when you've prepared, have energy left or can afford them, so a different morning can lead to a different night.</p>" +
+        "<p>Play it more than once. Each ending shows you what led there, so you can try a different path next time.</p>" }
+  ];
+  var tutStep = 0, tutReturnFocus = null;
+  var tut = el("div", "tut-backdrop");
+  tut.hidden = true;
+  tut.innerHTML = '<div class="tut-card" role="dialog" aria-modal="true" aria-labelledby="tut-title">' +
+    '<p class="tut-step-count"></p><h2 id="tut-title"></h2><div class="tut-body"></div>' +
+    '<div class="tut-dots" aria-hidden="true"></div>' +
+    '<div class="tut-nav"><button type="button" class="skip">Skip tutorial</button><span class="spacer"></span>' +
+    '<button type="button" class="back">Back</button><button type="button" class="primary next">Next</button></div></div>';
+  document.body.appendChild(tut);
+  var tq = function (c) { return tut.querySelector(c); };
+
+  function renderTut() {
+    var s = TUTORIAL[tutStep], lastStep = tutStep === TUTORIAL.length - 1;
+    tq(".tut-step-count").textContent = "How to play, " + (tutStep + 1) + " of " + TUTORIAL.length;
+    tq("#tut-title").textContent = s.title;
+    tq(".tut-body").innerHTML = s.html;
+    tq(".tut-dots").innerHTML = TUTORIAL.map(function (_, i) { return "<i class='" + (i === tutStep ? "on" : "") + "'></i>"; }).join("");
+    tq(".back").hidden = tutStep === 0;
+    tq(".skip").hidden = lastStep;
+    tq(".next").textContent = lastStep ? "Got it" : "Next";
+  }
+  function openTut() {
+    tutStep = 0; renderTut();
+    tutReturnFocus = document.activeElement;
+    tut.hidden = false;
+    tq(".next").focus();
+  }
+  function closeTut() {
+    tut.hidden = true;
+    try { localStorage.setItem("dayLifeTutorialSeen", "1"); } catch (e) {}
+    if (tutReturnFocus && tutReturnFocus.focus) tutReturnFocus.focus();
+  }
+  tq(".next").addEventListener("click", function () {
+    if (tutStep < TUTORIAL.length - 1) { tutStep++; renderTut(); tq(".next").focus(); } else closeTut();
+  });
+  tq(".back").addEventListener("click", function () { if (tutStep > 0) { tutStep--; renderTut(); } });
+  tq(".skip").addEventListener("click", closeTut);
+  tut.addEventListener("click", function (e) { if (e.target === tut) closeTut(); });
+  document.addEventListener("keydown", function (e) {
+    if (tut.hidden) return;
+    if (e.key === "Escape") { e.preventDefault(); closeTut(); }
+    else if (e.key === "Tab") { // keep focus inside the dialog
+      var f = Array.prototype.filter.call(tut.querySelectorAll("button"), function (b) { return !b.hidden; });
+      var i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+    }
+  }, true);
+  document.addEventListener("click", function (e) {
+    if (e.target.closest && e.target.closest(".open-tutorial")) { e.preventDefault(); openTut(); }
+  });
+  var tutSeen = false;
+  try { tutSeen = localStorage.getItem("dayLifeTutorialSeen") === "1"; } catch (e) {}
+
   /* =================== MUTE BUTTON =================== */
   var btn = document.createElement("button");
   btn.id = "music-toggle";
@@ -427,7 +1003,12 @@ tw-link:hover, .enchantment-link:hover { background: rgba(255, 197, 107, 0.22); 
     label();
   });
   label();
-  document.body.appendChild(btn);
+  var floatBtns = el("div", "float-btns");
+  var helpBtn = el("button", "open-tutorial", "? How to play");
+  helpBtn.id = "tutorial-toggle"; helpBtn.type = "button";
+  floatBtns.appendChild(helpBtn);
+  floatBtns.appendChild(btn);
+  document.body.appendChild(floatBtns);
 
   ["pointerdown", "keydown"].forEach(function (ev) {
     document.addEventListener(ev, function () {
@@ -445,9 +1026,10 @@ tw-link:hover, .enchantment-link:hover { background: rgba(255, 197, 107, 0.22); 
     var tags = currentTags();
     if (tags === null || tags === lastTags) return;
     lastTags = tags;
+    if (!tutSeen && /\bscene-title\b/.test(tags)) { tutSeen = true; openTut(); }
     tags.split(/\s+/).forEach(function (t) {
       if (t.indexOf("scene-") === 0) setScene(t.slice(6));
-      if (t.indexOf("music-") === 0) setMood(t.slice(6));
+      if (t.indexOf("music-") === 0) { setMood(t.slice(6)); document.body.setAttribute("data-mood", t.slice(6)); }
     });
   }, 150);
 })();</script><tw-passagedata pid="1" name="SYS Init" tags="startup" position="100,100" size="100,100">{
@@ -499,13 +1081,23 @@ tw-link:hover, .enchantment-link:hover { background: rgba(255, 197, 107, 0.22); 
 (unless: _tags contains &quot;nohud&quot;)[
 (set: $place to &quot;&quot;)
 (for: each _t, ..._tags)[(if: $places contains _t)[(set: $place to $places&#39;s (_t))]]
+(set: _crit to (a:))
+(unless: _tags contains &quot;ending&quot;)[
+(if: $health &lt; 25)[(set: _crit to it + (a: &quot;health&quot;))]
+(if: $energy &lt; 25)[(set: _crit to it + (a: &quot;energy&quot;))]
+(if: $happiness &lt; 25)[(set: _crit to it + (a: &quot;happiness&quot;))]
+]
+&lt;div class=&quot;scene-head&quot;&gt;&lt;span class=&quot;sh-name&quot;&gt;(print: (passage:)&#39;s name)&lt;/span&gt;&lt;span class=&quot;sh-tags&quot;&gt;(joined: &quot; &quot;, ..._tags)&lt;/span&gt;&lt;span class=&quot;sh-clock&quot;&gt;$clock&lt;/span&gt;&lt;span class=&quot;sh-place&quot;&gt;$place&lt;/span&gt;&lt;/div&gt;
 &lt;div class=&quot;hud&quot;&gt;
-&lt;div class=&quot;where&quot;&gt;$place(if: $clock is not &quot;&quot;)[ · $clock]&lt;/div&gt;
-&lt;div class=&quot;meter health&quot;&gt;&lt;span&gt;Health&lt;/span&gt;&lt;div class=&quot;track&quot;&gt;(css: &quot;width:&quot; + (str: $health) + &quot;%&quot;)[&lt;i&gt;&lt;/i&gt;]&lt;/div&gt;&lt;b&gt;$health&lt;/b&gt;&lt;/div&gt;
-&lt;div class=&quot;meter energy&quot;&gt;&lt;span&gt;Energy&lt;/span&gt;&lt;div class=&quot;track&quot;&gt;(css: &quot;width:&quot; + (str: $energy) + &quot;%&quot;)[&lt;i&gt;&lt;/i&gt;]&lt;/div&gt;&lt;b&gt;$energy&lt;/b&gt;&lt;/div&gt;
-&lt;div class=&quot;meter happiness&quot;&gt;&lt;span&gt;Happiness&lt;/span&gt;&lt;div class=&quot;track&quot;&gt;(css: &quot;width:&quot; + (str: $happiness) + &quot;%&quot;)[&lt;i&gt;&lt;/i&gt;]&lt;/div&gt;&lt;b&gt;$happiness&lt;/b&gt;&lt;/div&gt;
-&lt;div class=&quot;money&quot;&gt;&lt;span&gt;Money&lt;/span&gt; &lt;b&gt;(print: &quot;$&quot; + (str: $money))&lt;/b&gt;&lt;/div&gt;
+&lt;div class=&quot;meter&quot; data-stat=&quot;health&quot;&gt;&lt;span class=&quot;m-label&quot;&gt;Health&lt;/span&gt;&lt;b class=&quot;m-val&quot;&gt;$health&lt;/b&gt;&lt;div class=&quot;track&quot;&gt;(css: &quot;width:&quot; + (str: $health) + &quot;%&quot;)[&lt;i&gt;&lt;/i&gt;]&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;meter&quot; data-stat=&quot;energy&quot;&gt;&lt;span class=&quot;m-label&quot;&gt;Energy&lt;/span&gt;&lt;b class=&quot;m-val&quot;&gt;$energy&lt;/b&gt;&lt;div class=&quot;track&quot;&gt;(css: &quot;width:&quot; + (str: $energy) + &quot;%&quot;)[&lt;i&gt;&lt;/i&gt;]&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;meter&quot; data-stat=&quot;happiness&quot;&gt;&lt;span class=&quot;m-label&quot;&gt;Happiness&lt;/span&gt;&lt;b class=&quot;m-val&quot;&gt;$happiness&lt;/b&gt;&lt;div class=&quot;track&quot;&gt;(css: &quot;width:&quot; + (str: $happiness) + &quot;%&quot;)[&lt;i&gt;&lt;/i&gt;]&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;money&quot; data-stat=&quot;money&quot;&gt;&lt;span class=&quot;m-label&quot;&gt;Money&lt;/span&gt;&lt;b class=&quot;m-val&quot;&gt;(print: &quot;$&quot; + (str: $money))&lt;/b&gt;&lt;/div&gt;
+(if: _crit&#39;s length &gt; 0)[&lt;div class=&quot;hud-warn&quot; role=&quot;status&quot;&gt;(if: _crit contains &quot;health&quot;)[&lt;p data-stat=&quot;health&quot;&gt;Health is critical. If it reaches 0, your day ends.&lt;/p&gt;](if: _crit contains &quot;energy&quot;)[&lt;p data-stat=&quot;energy&quot;&gt;Energy is critical. Some choices stay locked until you rest.&lt;/p&gt;](if: _crit contains &quot;happiness&quot;)[&lt;p data-stat=&quot;happiness&quot;&gt;Happiness is critical. You&#39;re carrying a lot, and it will color how this day ends.&lt;/p&gt;]&lt;/div&gt;]
 &lt;/div&gt;
+(if: _crit contains &quot;health&quot;)[&lt;div class=&quot;inner-voice&quot;&gt;(either: &quot;Your heartbeat is loud in your ears. Your body has been keeping score all day, and it&#39;s almost out of patience.&quot;, &quot;A dull ache sits behind your ribs. You tell yourself it&#39;s nothing. You&#39;ve been telling yourself that since this morning.&quot;, &quot;Your hands won&#39;t quite stop shaking. Something in you is asking you to slow down.&quot;)&lt;/div&gt;]
+(else-if: _crit contains &quot;energy&quot;)[&lt;div class=&quot;inner-voice&quot;&gt;(either: &quot;Your eyelids feel like sandbags. Every choice takes more out of you than it should.&quot;, &quot;You&#39;re running on fumes. Even small things look like hills right now.&quot;, &quot;You read the same sentence three times. Your brain has quietly clocked out.&quot;)&lt;/div&gt;]
+(else-if: _crit contains &quot;happiness&quot;)[&lt;div class=&quot;inner-voice&quot;&gt;(either: &quot;Something heavy has settled in your chest. You keep moving, because stopping would mean feeling it.&quot;, &quot;You smile when you&#39;re supposed to. It costs a little more every time.&quot;, &quot;You catch yourself counting the hours until this day is over.&quot;)&lt;/div&gt;]
 ]
 }</tw-passagedata><tw-passagedata pid="3" name="SYS Gallery" tags="" position="450,100" size="100,100">{
 (set: _slots to (a: &quot;ending-suburban&quot;, &quot;ending-struggle&quot;, &quot;ending-prison&quot;, &quot;ending-gang&quot;, &quot;ending-death&quot;))
@@ -531,9 +1123,8 @@ Some days decide whole lives. Five lives can grow out of this one. Play it again
 (display: &quot;SYS Gallery&quot;)
 {(if: (saved-games:) contains &quot;player-name&quot;)[(set: $name to (saved-games:)&#39;s &quot;player-name&quot;)]}
 &lt;div class=&quot;name-box&quot;&gt;&lt;label&gt;Your name&lt;/label&gt;(input: bind $name, &quot;=XXXXXX=&quot;, $name)&lt;small&gt;Type any name, or keep the default.&lt;/small&gt;&lt;/div&gt;
-[[Begin the day-&gt;M01 Alarm]]
-
-&lt;span class=&quot;hint&quot;&gt;Music starts when you tap. Use the ♪ button to mute.&lt;/span&gt;</tw-passagedata><tw-passagedata pid="6" name="M01 Alarm" tags="scene-bedroom music-morning" position="100,450" size="100,100">{
+&lt;div class=&quot;title-actions&quot;&gt;[[Begin the day-&gt;M01 Alarm]]&lt;button type=&quot;button&quot; class=&quot;open-tutorial&quot;&gt;How to play&lt;/button&gt;&lt;/div&gt;
+&lt;span class=&quot;hint&quot;&gt;New here? Open How to play for a 1-minute guide to the meters and endings. Music starts when you tap. Use the ♪ button to mute.&lt;/span&gt;</tw-passagedata><tw-passagedata pid="6" name="M01 Alarm" tags="scene-bedroom music-morning" position="100,450" size="100,100">{
 (set: $clock to &quot;6:42 AM&quot;)
 (set: $name to (trimmed: $name))
 (if: $name is &quot;&quot;)[(set: $name to &quot;Jordan&quot;)]
@@ -1061,7 +1652,6 @@ He holds out the keys. &quot;So?&quot;
 
 [[Take the job-&gt;E02 The Run]]
 [[“Not tonight, Dre.”-&gt;E02 Turn It Down]]</tw-passagedata><tw-passagedata pid="52" name="END Excellence" tags="ending scene-suburb music-suburb" position="3075,975" size="100,100">{(set: $clock to &quot;&quot;)(set: _saved to (save-game: &quot;ending-suburban&quot;, &quot;Excellence&quot;))}
-&lt;div class=&quot;ending-label&quot;&gt;Ending · Excellence&lt;/div&gt;
 Six weeks later, the email says //Congratulations, (verbatim-print: $name).// Two years after that, a title with &quot;Manager&quot; in it. Five years after that, a house with a lawn, on a street named after the trees they cut down to build it.
 
 Mom visits on Sundays and says the quiet takes getting used to. You paid off her prescriptions the first month and never let her mention them again.
@@ -1075,7 +1665,6 @@ Some Saturdays you drive back to the old block just to buy coffee from Mr. Kim. 
 You made it. You&#39;re still careful. You will always be careful.
 
 (display: &quot;SYS Ending Footer&quot;)</tw-passagedata><tw-passagedata pid="53" name="END The Struggle" tags="ending scene-struggle music-struggle" position="3250,975" size="100,100">{(set: $clock to &quot;&quot;)(set: _saved to (save-game: &quot;ending-struggle&quot;, &quot;The Struggle&quot;))}
-&lt;div class=&quot;ending-label&quot;&gt;Ending · The Struggle&lt;/div&gt;
 (if: $choices&#39;s fired)[The job doesn&#39;t come back. Unemployment takes three weeks to start, then there&#39;s the warehouse, then a second job at the airport.]
 (else-if: $choices&#39;s route is &quot;once&quot;)[The five hundred covers Mom&#39;s pills and nothing else. You never take another job from Dre. You never stop wondering whether anybody saw you.]
 (else:)[You keep the job at Meridian. Greg keeps calling you articulate. Kyle gets promoted first, then again.]
@@ -1089,7 +1678,6 @@ Nobody makes movies about this life. It isn&#39;t a tragedy. It&#39;s a Tuesday.
 (if: $happiness &gt;= 50)[Some days you even mean it when you say you&#39;re blessed.](else:)[Some days are just weight, and you carry it anyway.]
 
 (display: &quot;SYS Ending Footer&quot;)</tw-passagedata><tw-passagedata pid="54" name="END The System" tags="ending scene-prison music-prison" position="3425,975" size="100,100">{(set: $clock to &quot;&quot;)(set: _saved to (save-game: &quot;ending-prison&quot;, &quot;The System&quot;))}
-&lt;div class=&quot;ending-label&quot;&gt;Ending · The System&lt;/div&gt;
 What was in the backpack makes it a felony with a mandatory minimum. Dre&#39;s lawyer stops returning your calls the second week. The public defender has kind eyes and a hundred and forty other cases.
 
 You take the plea. Six years.
@@ -1103,7 +1691,6 @@ When you get out, every job application has the box. You check it. Every time, y
 One choice at a quarter to seven. Not the worst choice anyone in the city made that day. Just the one that got caught.
 
 (display: &quot;SYS Ending Footer&quot;)</tw-passagedata><tw-passagedata pid="55" name="END The Crew" tags="ending scene-gang music-gang" position="3600,975" size="100,100">{(set: $clock to &quot;&quot;)(set: _saved to (save-game: &quot;ending-gang&quot;, &quot;The Crew&quot;))}
-&lt;div class=&quot;ending-label&quot;&gt;Ending · The Crew&lt;/div&gt;
 You pull Dre back by the collar. The Kingston car pulls off laughing. Nobody gets hurt that night.
 
 But you&#39;re in now. The money is real. The first time you buy Mom something without checking the price, you have to go sit in the car for a minute.
@@ -1115,7 +1702,6 @@ Years later, you see Malik at the bus stop, almost grown. He looks at your car l
 You found family. It just never stopped asking for more.
 
 (display: &quot;SYS Ending Footer&quot;)</tw-passagedata><tw-passagedata pid="56" name="END Gone Too Soon" tags="ending scene-death music-death" position="3775,975" size="100,100">{(set: $clock to &quot;&quot;)(set: _saved to (save-game: &quot;ending-death&quot;, &quot;Gone Too Soon&quot;))}
-&lt;div class=&quot;ending-label&quot;&gt;Ending · Gone Too Soon&lt;/div&gt;
 (if: $choices&#39;s route is &quot;gang&quot;)[You step forward. Everything after happens faster than thinking. The sound is smaller than it is in movies.
 
 Then there&#39;s only the sky, orange from the streetlights, and Dre&#39;s voice getting very far away, saying &quot;(verbatim-print: $name)&quot; like he&#39;s trying to keep you from leaving.]

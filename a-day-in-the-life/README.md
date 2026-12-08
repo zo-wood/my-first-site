@@ -15,8 +15,11 @@ A branching Twine story (Harlowe 3.3.9). You play Jordan over one day, from the 
 To rebuild after editing the `.twee` file:
 
 ```sh
-node build.js a-day-in-the-life.twee path/to/harlowe/format.js index.html
+cp index.html built-before.html
+node build.js a-day-in-the-life.twee built-before.html index.html
 ```
+
+`build.js` reuses the Harlowe engine already inside a built game, so you don't need Harlowe's `format.js` (passing `format.js` still works).
 
 Harlowe's `format.js` comes from the Twine repo: `public/story-formats/harlowe-3.3.9/format.js`.
 
@@ -113,9 +116,32 @@ The code in the `Story JavaScript` passage watches for these tags. It cross-fade
 - **Scenes:** title, bedroom, street, bus, shop, office, night, home, car, warehouse, gang, suburb, struggle, prison, death
 - **Music:** title, morning, street, tense, work, night, suburb, struggle, prison, gang, death
 
+### Scene headers and image cards
+
+Each scene opens with a header (big clock time, the act, the scene title, the place) and an image card. Both are built by the `Story JavaScript` from the `SCENE_ART` list at the top of the "SCENE IMAGES & HEADERS" section:
+
+```js
+"M01 Alarm": { title: "The alarm", icon: "⏰", caption: "Two messages are waiting on your phone." },
+```
+
+To add your own picture, either:
+
+- put it in an `images/` folder next to `index.html`, named after the passage code in lowercase: `M01 Alarm` → `images/m01.jpg`, `W04a Skip Lunch` → `images/w04a.jpg`, `END Gone Too Soon` → `images/end-gone-too-soon.jpg`, **or**
+- add `img: "path/or/https://url.jpg"` to that scene's entry.
+
+Until an image exists, the card shows the scene's illustrated background with the icon. Set `SHOW_IMAGE_SLOTS = true` to see each card's expected file name while you work.
+
+### Warnings
+
+When Health, Energy or Happiness drops below 25 (outside endings), `SYS HUD` shows a warning under the meters and a line of inner monologue at the top of the scene, and the bar turns red and pulses. Edit the wording in `SYS HUD`.
+
+### How to play
+
+The tutorial opens automatically on a player's first visit and any time from the "How to play" buttons. Its four pages are the `TUTORIAL` list in the `Story JavaScript`.
+
 ### Adding a new ending
 
-1. Write a passage tagged `ending`, plus a scene tag and a music tag.
+1. Write a passage tagged `ending`, plus a scene tag and a music tag. Add it to `SCENE_ART` for its header title and image.
 2. At the top, save it: `{(set: _saved to (save-game: "ending-myname", "My Ending"))}`
 3. End it with `(display: "SYS Ending Footer")`.
 4. Add `"ending-myname"`, its name, and a hint to the three lists in `SYS Gallery`, and change "of 5" to the new total.

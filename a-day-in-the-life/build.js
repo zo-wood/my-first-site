@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Compiles a Twee 3 source file into a playable Twine 2 HTML story.
-// Usage: node build.js <story.twee> <harlowe/format.js> <output.html>
+// Usage: node build.js <story.twee> <harlowe/format.js | built-game.html> <output.html>
 // The output can be played in a browser or imported into Twine (Library -> Import).
 
 const fs = require("fs");
@@ -68,10 +68,22 @@ const storyData =
   `<script role="script" id="twine-user-script" type="text/twine-javascript">${js.replace(/<\/script/gi, "<\\/script")}</script>` +
   passageXml + `</tw-storydata>`;
 
-// --- Load story format (JSONP: window.storyFormat({...})) ---
+// --- Load story format ---
+// Either Harlowe's format.js (JSONP: window.storyFormat({...})), or an already-built
+// game .html, whose engine is reused with the story data swapped out.
 let format;
-global.window = { storyFormat: (f) => (format = f) };
-eval(fs.readFileSync(formatPath, "utf8"));
+if (/\.html?$/i.test(formatPath)) {
+  const built = fs.readFileSync(formatPath, "utf8");
+  const start = built.indexOf("<tw-storydata ");
+  const end = built.indexOf("</tw-storydata>", start);
+  if (start < 0 || end < 0) throw new Error(`No <tw-storydata> found in ${formatPath}`);
+  const source = (built.slice(0, start) + "{{STORY_DATA}}" + built.slice(end + "</tw-storydata>".length))
+    .replace(/<title>[\s\S]*?<\/title>/, "<title>{{STORY_NAME}}</title>");
+  format = { source, name: "engine from " + formatPath, version: "" };
+} else {
+  global.window = { storyFormat: (f) => (format = f) };
+  eval(fs.readFileSync(formatPath, "utf8"));
+}
 
 const html = format.source
   .replace("{{STORY_NAME}}", () => esc(title))
